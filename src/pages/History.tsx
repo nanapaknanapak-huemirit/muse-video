@@ -830,7 +830,7 @@ function MetaGrid({ generation }: { generation: Generation }) {
     ['Aspect ratio', generation.aspectRatio],
     ['Duration', `${generation.durationSeconds}s`],
     ['Resolution', generation.resolution],
-    [provider.free ? 'Cost' : 'Est. Google cost', formatCost(generation.estimatedCostUsd)],
+    [provider.costLabel, formatCost(generation.estimatedCostUsd)],
     ['Model', provider.modelName],
     ['Audio', provider.audio ? 'With sound' : 'Silent'],
     ['Created', formatDate(generation.createdAt)],
@@ -871,10 +871,7 @@ function ActiveProgress({ generation }: { generation: Generation }) {
           {queued ? 'This clip will start as soon as a render slot is free.' : `Rendering for ${formatDuration(elapsed)}`}
         </p>
         <p className="mx-auto mt-3 max-w-sm text-xs leading-relaxed text-faint">
-          {provider.audio
-            ? 'Picture and sound are generated together. This usually takes one to three minutes — longer clips and 1080p can take a little more.'
-            : 'CogVideoX-Flash is rendering a silent 5-second clip. Free generations can queue during busy periods and usually take a few minutes.'}{' '}
-          You can close this dialog; rendering continues in the background.
+          {provider.progressNote} You can close this dialog; rendering continues in the background.
         </p>
       </div>
     </div>

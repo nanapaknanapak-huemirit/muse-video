@@ -42,7 +42,7 @@ export function InspirationPage() {
             Real prompts, <span className="text-gradient">ready to remix.</span>
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-[15px]">
-            Sample clips that either video track can help you create. Hover any clip for a preview, then use its
+            Sample clips that any of the three video tracks can help you create. Hover any clip for a preview, then use its
             prompt to jump into the studio with the idea pre-filled.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-faint">

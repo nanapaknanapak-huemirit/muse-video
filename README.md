@@ -1,17 +1,19 @@
 # Muse Video
 
-A free, bring-your-own-key AI video studio inspired by [muse-video.co](https://muse-video.co/). Turn a text prompt or a single image into a cinematic clip on either of two tracks:
+A free, bring-your-own-key AI video studio inspired by [muse-video.co](https://muse-video.co/). Turn a text prompt or a single image into a cinematic clip on any of three tracks:
 
 - **CogVideoX-Flash** (`cogvideox-flash`, Zhipu BigModel) — free, silent, 5 seconds, 1080p.
+- **LTX 2.5** (`clod/ltx-2p5`, CLōD) — 3 free videos per day, 5–10 seconds, 720p, with sound.
 - **Gemini Omni Flash** (`gemini-omni-1.2-flash`, Google) — paid, 5–15 seconds, 360p–1080p, with native audio.
 
-There is no subscription, credit wallet, payment system, watermark, or owner-paid generation. Users sign in and connect their own Zhipu and/or Google Gemini API key. Muse Video charges nothing and adds no markup; each provider bills or limits the user's own account directly.
+There is no subscription, credit wallet, payment system, watermark, or owner-paid generation. Users sign in and connect their own Zhipu, CLōD and/or Google Gemini API key. Muse Video charges nothing and adds no markup; each provider bills or limits the user's own account directly.
 
 ## Features
 
-- **Two BYOK video tracks** with independent API keys and provider-specific limits.
-- **Text-to-video and image-to-video** on both providers.
+- **Three BYOK video tracks** with independent API keys and provider-specific limits.
+- **Text-to-video and image-to-video** on all providers.
 - **Zhipu free track:** silent 5-second 1080p clips, prompt up to 512 characters, JPEG/PNG up to 5 MB, 16:9 or 9:16.
+- **CLōD free track:** 3 free videos per day (reset 00:00 UTC), 5 or 10 seconds, 720p, with sound, prompt up to 2,000 characters, JPEG/PNG up to 6 MB, 16:9 or 9:16.
 - **Gemini paid track:** native audio, 5 / 10 / 15 seconds, 360p / 720p / 1080p, 16:9 or 9:16.
 - **Provider selector** in the home composer and studio with automatic option clamping and cost estimates.
 - **Live progress** with polling while a clip renders in the background.
@@ -30,11 +32,12 @@ There is no subscription, credit wallet, payment system, watermark, or owner-pai
 ## Requirements
 
 - **Node.js 22+** (the server uses the built-in `node:sqlite` module).
-- A **Zhipu BigModel API key** from [bigmodel.cn/apikey](https://bigmodel.cn/apikey) for the free track. Account eligibility and free-model rate/concurrency limits apply.
+- A **Zhipu BigModel API key** from [bigmodel.cn/apikey](https://bigmodel.cn/apikey) for the free silent track. Account eligibility and free-model rate/concurrency limits apply.
+- A **CLōD API key** from [app.clod.io](https://app.clod.io/) for the free daily track (3 videos/day, no card). Free-allowance eligibility and daily reset rules apply.
 - A **Gemini API key** from [Google AI Studio](https://aistudio.google.com/apikey) on a project with billing enabled for the paid track. Video generation has no Gemini free tier.
 - Optional for real sign-in: a Google OAuth **Web application client ID** from Google Cloud Console.
 
-You only need the key for the track you want to use, but connecting both lets you switch freely.
+You only need the key for the track you want to use, but connecting more than one lets you switch freely.
 
 ## Quick Start
 
@@ -44,7 +47,7 @@ npm install
 cp .env.example .env
 ```
 
-For local development, the easiest setup is mock generation, which uses a bundled sample video for both providers instead of calling Zhipu or Google:
+For local development, the easiest setup is mock generation, which uses a bundled sample video for all providers instead of calling Zhipu, CLōD or Google:
 
 ```bash
 GEMINI_MOCK=1 npm run dev
@@ -56,7 +59,7 @@ GEMINI_MOCK=1 npm run dev
 
 Local dev sign-in is enabled automatically when `NODE_ENV` is not `production`. Click **Start creating → Continue with local dev login** to sign in as the shared test account (`dev@muse.local`).
 
-To use real providers locally, remove `GEMINI_MOCK=1`, start the app, sign in, and paste your Zhipu and/or Gemini key in **Settings**. Each key is validated with its provider before it is encrypted and stored. Zhipu validation calls `GET /models`; Gemini validation calls the Gemini API.
+To use real providers locally, remove `GEMINI_MOCK=1`, start the app, sign in, and paste your Zhipu, CLōD and/or Gemini key in **Settings**. Each key is validated with its provider before it is encrypted and stored. Zhipu validation calls `GET /models`, CLōD validation calls `GET /videos?limit=1`, and Gemini validation calls the Gemini API.
 
 ### Port note
 
@@ -76,7 +79,7 @@ Copy `.env.example` to `.env`:
 | `MAX_CONCURRENT_JOBS_PER_USER` | `2` | Maximum active clips per account. |
 | `MAX_WORKERS` | `3` | Global in-process render concurrency. |
 | `DAILY_GENERATION_LIMIT` | `25` | Daily clip creation limit per account. |
-| `GEMINI_MOCK` | unset | Set to `1` to simulate **both** providers with the bundled sample clip. Local/test only. |
+| `GEMINI_MOCK` | unset | Set to `1` to simulate **all** providers with the bundled sample clip. Local/test only. |
 | `MOCK_DELAY_MS` | `1800` | Simulated render delay when `GEMINI_MOCK=1`. |
 
 ### Google sign-in setup
@@ -104,10 +107,11 @@ Copy `.env.example` to `.env`:
 ## How It Works
 
 1. The browser signs in and stores only an HttpOnly `muse_session` cookie.
-2. The user pastes a Zhipu and/or Gemini API key. The server validates it with that provider, encrypts it with AES-256-GCM and stores the ciphertext in SQLite keyed by `(user_id, provider)`. Keys are never sent back to the browser.
+2. The user pastes a Zhipu, CLōD and/or Gemini API key. The server validates it with that provider, encrypts it with AES-256-GCM and stores the ciphertext in SQLite keyed by `(user_id, provider)`. Keys are never sent back to the browser.
 3. Creating a generation writes a `queued` row with the selected `provider` to SQLite, stores any reference image under `data/uploads`, and enqueues the job in an in-process worker queue.
 4. A worker decrypts the matching provider key and dispatches:
    - **Zhipu:** `POST /api/paas/v4/videos/generations` on `open.bigmodel.cn` with `model: 'cogvideox-flash'`, prompt and an optional 1080p `size` (omitting `duration`, which is not part of the CogVideoX schema), retries once without `size` if Zhipu rejects that optional field, then polls `GET /async-result/:id` and downloads the signed MP4 URL.
+   - **CLōD:** `POST /v1/videos` on `api.clod.io` with `model: 'clod/ltx-2p5'`, prompt, `seconds`, `aspect_ratio`, `generate_audio: true`, an optional starting `image` data URL and an `Idempotency-Key`, polls `GET /v1/videos/:id` until `completed`, then downloads the signed `download_url` (falling back to authenticated `/content`).
    - **Gemini:** `POST /v1beta/interactions` on Google with `gemini-omni-1.2-flash`, `delivery: 'uri'`, `store: true`, polls the returned file until active, and downloads the MP4.
 5. The finished video is written under `data/videos`. The browser polls `GET /api/generations/:id` while a clip is active. Completed clips are served through authenticated `/media` and `/source` routes with range support for video playback and seeking.
 6. Failed generations store a user-safe error message. Retrying creates a fresh generation with the same provider and settings rather than mutating history.
@@ -127,7 +131,7 @@ The `api_keys` table uses composite primary key `(user_id, provider)`. On startu
 | `POST` | `/api/auth/google` | Exchange a Google ID token for a session. |
 | `POST` | `/api/auth/logout` | Clear the session cookie. |
 | `GET` | `/api/account/api-keys` | Status for all provider keys (never the keys themselves). |
-| `PUT/DELETE` | `/api/account/api-keys/:provider` | Validate + save or remove one provider key (`zhipu` or `gemini`). |
+| `PUT/DELETE` | `/api/account/api-keys/:provider` | Validate + save or remove one provider key (`zhipu`, `clod` or `gemini`). |
 | `GET/PUT/DELETE` | `/api/account/api-key` | Legacy Gemini-only key route retained for compatibility. |
 | `DELETE` | `/api/account` | Delete the user, all keys, sessions, uploads and rendered clips. |
 | `GET/POST` | `/api/generations` | List latest clips or create a text/image generation (optional `provider`, default `gemini`). |
@@ -170,16 +174,17 @@ Production notes:
 - **Persist `/app/data`** (or `DATA_DIR`). It contains the SQLite database, encrypted keys, uploads and rendered videos. Losing it loses accounts and clips.
 - **Set a strong, stable `KEY_ENCRYPTION_SECRET`.** Changing it makes previously stored API keys undecryptable.
 - **Use HTTPS.** Production session cookies are marked `Secure` when `APP_URL` starts with `https://`.
-- **Put a reverse proxy in front** (Caddy, nginx, Traefik) for TLS and serve the app at your domain. Allow request bodies of at least 16 MB (reference images are up to 8 MB for Gemini and 5 MB for Zhipu before base64 encoding) and set generous proxy read timeouts (at least 17 minutes) because a provider call can wait for Zhipu polling or Gemini rendering. The server trusts the first proxy hop (`trust proxy`).
+- **Put a reverse proxy in front** (Caddy, nginx, Traefik) for TLS and serve the app at your domain. Allow request bodies of at least 16 MB (reference images are up to 8 MB for Gemini, 6 MB for CLōD and 5 MB for Zhipu before base64 encoding) and set generous proxy read timeouts (at least 17 minutes) because a provider call can wait for Zhipu, CLōD or Gemini polling/rendering. The server trusts the first proxy hop (`trust proxy`).
 - **Run a single app instance.** The job queue and render workers are in memory, and storage is local SQLite/files. Scaling horizontally would require a shared queue, shared storage and a database server.
 
 ## Limitations & Notes
 
-- **Two fixed models:** `cogvideox-flash` and `gemini-omni-1.2-flash`. No arbitrary model IDs are exposed.
+- **Three fixed models:** `cogvideox-flash`, `clod/ltx-2p5` and `gemini-omni-1.2-flash`. No arbitrary model IDs are exposed.
 - **Zhipu free track is silent and fixed:** 5 seconds, 1080p, no audio; prompt up to 512 characters; JPEG/PNG up to 5 MB. Zhipu account eligibility and free-model rate/concurrency limits apply.
-- **Zhipu API compatibility is unverified live:** the adapter follows the published CogVideoX schema (`model`, `prompt`, optional `image_url` and `size`) and falls back to omitting `size` if Zhipu rejects it, but it has not been exercised against a real Zhipu key. Verify live before relying on production free-track generation.
+- **CLōD free track is limited and fixed:** 3 free videos per day (reset 00:00 UTC), 5 or 10 seconds, 720p, with sound; prompt up to 2,000 characters; JPEG/PNG up to 6 MB. The public CLōD model catalog does not mark LTX 2.5 as a free model, so free-allowance eligibility for video should be verified live; the adapter maps `free_requests_exhausted` to a clear daily-limit error.
+- **Zhipu and CLōD API compatibility is unverified live:** the adapters follow the published schemas and have unit tests with mocked HTTP, but they have not been exercised against real keys. Verify live before relying on production free-track generation.
 - **In-memory queue:** if the server restarts, running clips are marked failed with a retry hint and queued clips are re-enqueued. There is no resume of an in-flight provider call.
-- **Estimates, not invoices:** Gemini costs are calculated from published per-second rates and may differ slightly from Google's token-based billing. Zhipu's free model has no per-clip charge. Provider bills/limits are authoritative.
+- **Estimates, not invoices:** Gemini costs are calculated from published per-second rates and may differ slightly from Google's token-based billing. Zhipu's free model has no per-clip charge and CLōD's free allowance costs $0. Provider bills/limits are authoritative.
 - **No owner-paid usage:** generation fails with a clear setup/key message if the selected provider has no connected key.
 - **Placeholder media assets:** the branding and sample videos/images under `public/` were downloaded from `muse-video.co` for this implementation. Replace or license them before a public commercial launch.
 
@@ -191,6 +196,6 @@ npm run typecheck
 npm run build
 ```
 
-The API suite covers public config, authentication, CSRF origin blocking, separate provider-key encryption and redaction, provider input validation (Zhipu duration/resolution/prompt/image rules), Gemini and Zhipu text-to-video, image-to-video, retry on the same provider, zero-cost Zhipu accounting, range-enabled media delivery, key removal isolation, delete and account deletion using the mock providers.
+The API suite covers public config, authentication, CSRF origin blocking, separate provider-key encryption and redaction, provider input validation (Zhipu and CLōD duration/resolution/prompt/image rules), Gemini, Zhipu and CLōD text-to-video, image-to-video, retry on the same provider, zero-cost free-track accounting, range-enabled media delivery, key removal isolation, delete and account deletion using the mock providers. Adapter unit tests cover Zhipu payload/fallback and CLōD payload, key validation, polling, signed-URL/content download and free-allowance errors.
 
-Manual browser QA should cover both providers: provider switching, Zhipu free track with 5s/1080p only, Gemini 5–15s and audio, prompt/image limits, key banners/tabs, per-provider History metadata and retry, pricing/FAQ links, and mobile overflow at 390 px. Generated Gemini files are H.264/AAC MP4s; Zhipu output is expected to be silent MP4. Zhipu adapter unit tests cover the payload schema and the size-rejection fallback path. Playback requires standard browser codecs.
+Manual browser QA should cover all three providers: provider switching, Zhipu free track with 5s/1080p silent only, CLōD 5/10s 720p with sound and 3/day badge, Gemini 5–15s and audio, prompt/image limits, key banners/tabs, per-provider History metadata and retry, pricing/FAQ links, and mobile overflow at 390 px. Generated Gemini files are H.264/AAC MP4s; Zhipu output is expected to be silent MP4; CLōD LTX 2.5 output includes audio. Playback requires standard browser codecs.

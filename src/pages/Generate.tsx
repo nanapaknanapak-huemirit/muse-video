@@ -35,7 +35,9 @@ import {
   PROVIDERS,
   PROMPT_IDEAS,
   estimateCostFor,
+  imageTypesLabel,
   isProviderId,
+  providerBadge,
   providerFor,
   resolveProviderId,
   type AspectRatio,
@@ -131,7 +133,7 @@ export function GeneratePage() {
   return (
     <AuthRequired
       title="Sign in to open the studio"
-      description="Create a free account to generate clips, keep a private history and connect your own Gemini or Zhipu API key."
+      description="Create a free account to generate clips, keep a private history and connect your own Gemini, Zhipu or CLōD API key."
     >
       <GenerateContent />
     </AuthRequired>
@@ -277,7 +279,9 @@ function GenerateContent() {
     if (image && (!nextModel.imageTypes.includes(image.type) || image.size > nextModel.maxImageBytes)) {
       setImage(null);
       const limitMb = Math.round(nextModel.maxImageBytes / (1024 * 1024));
-      setImageError(`${nextModel.modelName} needs a JPEG or PNG image up to ${limitMb} MB. Choose another image.`);
+      setImageError(
+        `${nextModel.modelName} needs a ${imageTypesLabel(nextModel)} image up to ${limitMb} MB. Choose another image.`,
+      );
     } else {
       setImageError(null);
     }
@@ -294,9 +298,7 @@ function GenerateContent() {
     if (!file) return;
     setImageError(null);
     if (!provider.imageTypes.includes(file.type)) {
-      setImageError(
-        provider.id === 'zhipu' ? 'Use a JPEG or PNG image for CogVideoX-Flash.' : 'Use a JPEG, PNG or WebP image.',
-      );
+      setImageError(`Use a ${imageTypesLabel(provider)} image for ${provider.modelName}.`);
       return;
     }
     if (file.size > provider.maxImageBytes) {
@@ -478,14 +480,12 @@ function GenerateContent() {
       : {
           icon: VolumeX,
           title: 'This track is silent',
-          body: 'CogVideoX-Flash renders picture only, so focus on subject, motion, camera and light.',
+          body: `${provider.modelName} renders picture only, so focus on subject, motion, camera and light.`,
         },
     {
       icon: Clock3,
       title: 'Match length to the idea',
-      body: provider.free
-        ? 'CogVideoX-Flash renders a single 5-second beat. Save longer ideas for Gemini Omni Flash.'
-        : 'Five seconds is ideal for a single beat. Use ten or fifteen for dialogue or a camera move.',
+      body: provider.lengthTip,
     },
   ];
 
@@ -500,7 +500,7 @@ function GenerateContent() {
             Create a video
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-            Turn a sentence or a single image into a cinematic clip. Pick the free CogVideoX-Flash track or Gemini Omni
+            Turn a sentence or a single image into a cinematic clip. Pick a free Zhipu or CLōD track, or Gemini Omni
             Flash with native sound. Every clip is saved privately to your History.
           </p>
         </div>
@@ -508,7 +508,9 @@ function GenerateContent() {
           <Pill tone="accent">
             <Clapperboard size={12} /> {provider.modelName}
           </Pill>
-          <Pill tone="neutral">{provider.free ? 'Free · BYOK' : 'Paid API · BYOK'}</Pill>
+          <Pill tone="neutral">
+            {provider.free ? `${providerBadge(provider)} · BYOK` : 'Paid API · BYOK'}
+          </Pill>
         </div>
       </div>
 
@@ -523,9 +525,7 @@ function GenerateContent() {
                 Connect your {provider.keyLabel} API key to start generating
               </p>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-amber-100/65">
-                {provider.free
-                  ? 'CogVideoX-Flash is free on Zhipu BigModel. Add your Zhipu key — validated with Zhipu, encrypted on this server and never shown again. Zhipu account eligibility and free-model rate limits apply.'
-                  : 'Muse Video is free. Add your key from Google AI Studio — it is validated with Google, encrypted on this server and never shown again. Google bills your own project for each clip.'}
+                {provider.connectNote}
               </p>
             </div>
           </div>
@@ -596,7 +596,7 @@ function GenerateContent() {
                     Compare tracks
                   </Link>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="grid gap-2 sm:grid-cols-3">
                   {PROVIDERS.map((option) => {
                     const active = option.id === providerId;
                     return (
@@ -625,8 +625,8 @@ function GenerateContent() {
                             <span className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[13px] font-bold text-cream">{option.modelName}</span>
                               {option.free ? (
-                                <span className="rounded-full border border-success/25 bg-success/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-300">
-                                  Free
+                                <span className="whitespace-nowrap rounded-full border border-success/25 bg-success/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-300">
+                                  {providerBadge(option)}
                                 </span>
                               ) : (
                                 <span className="rounded-full border border-accent/25 bg-accent/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#d3c5ff]">
@@ -755,11 +755,7 @@ function GenerateContent() {
                       </div>
                       <p className="mt-3 text-sm font-semibold text-cream">Drop an image here, or browse</p>
                       <p className="mt-1 text-xs leading-relaxed text-faint">
-                        {provider.imageTypes.includes('image/webp') ? 'JPEG, PNG or WebP' : 'JPEG or PNG'} · up to{' '}
-                        {maxImageMb} MB.{' '}
-                        {provider.audio
-                          ? 'The model treats it as a reference and decides how to bring it to life.'
-                          : 'CogVideoX-Flash uses it as the starting frame.'}
+                        {imageTypesLabel(provider)} · up to {maxImageMb} MB. {provider.imageNote}
                       </p>
                       <button
                         type="button"
@@ -788,7 +784,8 @@ function GenerateContent() {
                   ) : null}
                   {image && !imageReady ? (
                     <p className="mt-2 text-xs text-rose-300" role="alert">
-                      {provider.modelName} needs a JPEG or PNG image up to {maxImageMb} MB. Choose another image.
+                      {provider.modelName} needs a {imageTypesLabel(provider)} image up to {maxImageMb} MB. Choose another
+                      image.
                     </p>
                   ) : null}
                 </div>
@@ -813,14 +810,12 @@ function GenerateContent() {
                 />
                 <div className="col-span-2 flex flex-col justify-end sm:col-span-1 sm:items-end">
                   <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-faint">
-                    {provider.free ? 'Cost' : 'Est. Google cost'}
+                    {provider.costLabel}
                   </p>
                   <p className="mt-1 text-base font-extrabold text-cream">
                     {provider.free ? 'Free' : formatUsd(cost)}
                   </p>
-                  <p className="text-[10px] text-faint">
-                    {provider.free ? 'no per-clip charge from Zhipu' : 'billed directly to your key'}
-                  </p>
+                  <p className="text-[10px] text-faint">{provider.costNote}</p>
                 </div>
               </div>
 
@@ -837,7 +832,7 @@ function GenerateContent() {
                     <Info size={12} /> Up to {limits?.maxConcurrentPerUser ?? 2} clips at once
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <Clock3 size={12} /> {provider.free ? 'Usually 2–5 minutes' : 'Usually 1–3 minutes'}
+                    <Clock3 size={12} /> {provider.waitNote}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <ShieldCheck size={12} /> Saved to your private history
@@ -1085,11 +1080,7 @@ function ResultStage({
                   <Sparkles size={24} />
                 </span>
                 <p className="text-sm font-semibold text-cream">{phase}…</p>
-                <p className="max-w-sm text-xs leading-relaxed text-faint">
-                  {provider.audio
-                    ? 'Picture and sound are generated together. This usually takes one to three minutes — longer clips and 1080p can take a little more.'
-                    : 'CogVideoX-Flash is rendering a silent clip. Free generations can queue during busy periods and usually take a few minutes.'}
-                </p>
+                <p className="max-w-sm text-xs leading-relaxed text-faint">{provider.progressNote}</p>
               </div>
             </div>
           </div>
@@ -1107,7 +1098,7 @@ function ResultStage({
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-faint">
             <span>
               {provider.free
-                ? 'Free · no per-clip charge from Zhipu'
+                ? `Free · ${provider.costNote}`
                 : `Estimated Google cost ${formatUsd(generation.estimatedCostUsd)}`}
             </span>
             <span>Started {formatDate(generation.startedAt ?? generation.createdAt)}</span>
@@ -1158,11 +1149,7 @@ function ResultStage({
               <Trash2 size={15} /> Delete
             </Button>
           </div>
-          <p className="text-[11px] text-faint">
-            {provider.free
-              ? 'This free model has no per-clip charge. Retrying creates a fresh job.'
-              : 'Failed requests are not billed by Google. Retrying creates a fresh job.'}
-          </p>
+          <p className="text-[11px] text-faint">{provider.retryNote}</p>
         </div>
       </div>
     );
@@ -1252,7 +1239,7 @@ function ResultStage({
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-faint">
           <span>
             {provider.free
-              ? 'Free · no per-clip charge from Zhipu'
+              ? `Free · ${provider.costNote}`
               : `Estimated Google cost ${formatUsd(generation.estimatedCostUsd)}`}
           </span>
           <span>Created {formatDate(generation.createdAt)}</span>

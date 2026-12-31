@@ -1,8 +1,9 @@
 import fs from 'node:fs';
-import { providerFor, resolveProviderId } from '../src/data/catalog';
+import { imageTypesLabel, providerFor, resolveProviderId } from '../src/data/catalog';
 import { config } from './config';
 import { decryptSecret } from './crypto';
 import { getDb, removeFileIfExists, resolveDataPath } from './db';
+import { generateClodVideo } from './clod';
 import { generateGeminiVideo } from './gemini';
 import { ProviderError } from './provider-error';
 import { generateZhipuVideo } from './zhipu';
@@ -82,11 +83,8 @@ async function runJob(id: string): Promise<void> {
       }
       const buffer = fs.readFileSync(absolute);
       if (!provider.imageTypes.includes(upload.mime_type)) {
-        const allowedTypes = provider.imageTypes.includes('image/webp')
-          ? 'JPEG, PNG or WebP'
-          : 'JPEG or PNG';
         throw new ProviderError(
-          `${provider.modelName} needs a ${allowedTypes} image. Upload another image and try again.`,
+          `${provider.modelName} needs a ${imageTypesLabel(provider)} image. Upload another image and try again.`,
           400,
           'unsupported_image',
         );
@@ -108,11 +106,14 @@ async function runJob(id: string): Promise<void> {
       aspectRatio: generation.aspect_ratio,
       durationSeconds: generation.duration_seconds,
       resolution: generation.resolution,
+      idempotencyKey: `muse-video-${id}`,
     };
     const result =
       provider.id === 'zhipu'
         ? await generateZhipuVideo(videoInput)
-        : await generateGeminiVideo(videoInput);
+        : provider.id === 'clod'
+          ? await generateClodVideo(videoInput)
+          : await generateGeminiVideo(videoInput);
 
     const relativePath = `videos/${id}.mp4`;
     fs.writeFileSync(resolveDataPath(relativePath), result.buffer);

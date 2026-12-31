@@ -138,7 +138,7 @@ export function AuthModal() {
       title="Welcome to Muse Video"
       description={
         authReason ||
-        'Sign in to generate clips, keep a private history and connect your own Gemini or Zhipu API key.'
+        'Sign in to generate clips, keep a private history and connect your own Gemini, Zhipu or CLōD API key.'
       }
     >
       <div className="space-y-5">
@@ -148,7 +148,7 @@ export function AuthModal() {
           </div>
           <div className="text-sm leading-relaxed text-[#d9d3ef]">
             <span className="font-semibold text-cream">Free to use.</span> No subscription and no credits — try the
-            free CogVideoX-Flash track with a Zhipu key, or use Gemini with your own Google key and pay Google directly.
+            free Zhipu CogVideoX-Flash or CLōD LTX 2.5 track with your own key, or use Gemini with your own Google key and pay Google directly.
           </div>
         </div>
 

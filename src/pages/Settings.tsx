@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { AuthRequired, PageLoading } from '../components/AuthRequired';
 import { Button, Modal, Pill } from '../components/ui';
-import { PROVIDERS, providerFor, type ProviderId } from '../data/catalog';
+import { PROVIDERS, providerBadge, providerFor, type ProviderId } from '../data/catalog';
 import { apiFetch, errorMessage } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import { formatDate, formatUsd, initials } from '../lib/format';
@@ -171,7 +171,7 @@ function SettingsContent() {
               </Pill>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-faint">
-              Connect one or both keys. The free track uses Zhipu; Gemini adds native audio, longer clips and more
+              Connect one or more keys. Zhipu and CLōD offer free tracks; Gemini adds longer clips and more
               resolutions. Keys are validated before saving and never returned to this browser.
             </p>
 
@@ -200,7 +200,7 @@ function SettingsContent() {
                             <p className="text-sm font-semibold text-cream">{provider.modelName}</p>
                             {provider.free ? (
                               <span className="rounded-full border border-success/25 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                                Free model
+                                {providerBadge(provider)}
                               </span>
                             ) : (
                               <span className="rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-[#d3c5ff]">
@@ -248,9 +248,7 @@ function SettingsContent() {
                     ) : (
                       <div className="mt-4 rounded-xl border border-amber-400/15 bg-amber-400/[0.04] p-3.5">
                         <p className="text-[13px] leading-relaxed text-amber-100/75">
-                          {provider.id === 'zhipu'
-                            ? 'Create a Zhipu BigModel API key. CogVideoX-Flash is listed as a free model; Zhipu account eligibility and free-model rate limits apply.'
-                            : 'Create a key in Google AI Studio on a project with billing enabled. Gemini video generation has no free tier.'}
+                          {provider.settingsNote}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-3">
                           <Button
@@ -285,8 +283,8 @@ function SettingsContent() {
               </p>
               <p className="flex items-start gap-2">
                 <ReceiptText size={14} className="mt-0.5 shrink-0 text-accent" />
-                Google bills your own AI Studio / Cloud project directly; Zhipu's free model has no per-clip charge. Muse
-                Video charges nothing. See{' '}
+                Google bills your own AI Studio / Cloud project directly; Zhipu and CLōD free tracks have no per-clip
+                charge within their allowances. Muse Video charges nothing. See{' '}
                 <Link to="/pricing" className="ring-focus rounded font-semibold text-[#cbbdff] hover:text-white">
                   estimated costs
                 </Link>
@@ -335,7 +333,8 @@ function SettingsContent() {
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-faint">
               Estimated from listed clip rates for your completed generations in the latest 100 clips. Google bills your
-              Google project directly; Zhipu's free model costs $0. Check your provider console for actual usage.
+              Google project directly; Zhipu and CLōD free tracks cost $0 within their allowances. Check your provider
+              console for actual usage.
             </p>
           </section>
 
@@ -350,14 +349,15 @@ function SettingsContent() {
                 <span>Generations per day</span>
                 <span className="font-semibold text-cream">{limits?.dailyLimit ?? 25}</span>
               </li>
-              <li className="flex items-start justify-between gap-3">
-                <span>Free track</span>
-                <span className="text-right font-semibold text-cream">5s · 1080p · silent</span>
-              </li>
-              <li className="flex items-start justify-between gap-3">
-                <span>Gemini track</span>
-                <span className="text-right font-semibold text-cream">5–15s · 360p–1080p</span>
-              </li>
+              {PROVIDERS.map((provider) => (
+                <li key={provider.id} className="flex items-start justify-between gap-3">
+                  <span>{provider.modelName}</span>
+                  <span className="text-right font-semibold text-cream">
+                    {provider.durations.join('/')}s · {provider.resolutions.join('/')} ·{' '}
+                    {provider.audio ? 'sound' : 'silent'}
+                  </span>
+                </li>
+              ))}
             </ul>
             <p className="mt-3 border-t border-white/[0.06] pt-3 text-[11px] leading-relaxed text-faint">
               Limits keep your key and the shared server healthy. Failed videos do not count toward spend; all

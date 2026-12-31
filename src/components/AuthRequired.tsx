@@ -45,7 +45,7 @@ export function AuthRequired({
                 <ShieldCheck size={13} className="text-success" /> Free account
               </span>
               <span>No card required</span>
-              <span>Bring your own Zhipu or Gemini key</span>
+              <span>Bring your own Zhipu, CLōD or Gemini key</span>
             </div>
             <p className="mt-7 border-t border-white/[0.07] pt-5 text-xs text-faint">
               Just looking around?{' '}

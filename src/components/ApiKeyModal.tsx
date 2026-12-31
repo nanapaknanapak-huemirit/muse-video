@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Eye, EyeOff, ExternalLink, KeyRound, Lock, ReceiptText } from 'lucide-react';
 import clsx from 'clsx';
-import { PROVIDERS, providerFor, type ProviderId } from '../data/catalog';
+import { PROVIDERS, providerBadge, providerFor, type ProviderId } from '../data/catalog';
 import { apiFetch, errorMessage } from '../lib/api';
 import { useApp } from '../lib/app-context';
 import type { ApiKeyStatus } from '../lib/types';
@@ -77,15 +77,10 @@ export function ApiKeyModal() {
       }}
       size="md"
       title={connected ? `${provider.modelName} key` : `Connect your ${provider.keyLabel} API key`}
-      description={
-        apiKeyReason ||
-        (provider.free
-          ? 'CogVideoX-Flash is free on Zhipu BigModel — generation runs on your own Zhipu API key.'
-          : 'Gemini Omni Flash runs on your own Google Gemini key, billed directly by Google.')
-      }
+      description={apiKeyReason || provider.keyDescription}
     >
       <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/[0.07] bg-black/20 p-1.5">
+        <div className="grid gap-2 rounded-2xl border border-white/[0.07] bg-black/20 p-1.5 sm:grid-cols-3">
           {PROVIDERS.map((option) => {
             const optionStatus = apiKeys[option.id];
             const active = option.id === selectedProvider;
@@ -111,8 +106,8 @@ export function ApiKeyModal() {
                   />
                   {option.modelName}
                   {option.free ? (
-                    <span className="ml-auto rounded-md border border-success/20 bg-success/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-300">
-                      Free
+                    <span className="ml-auto whitespace-nowrap rounded-md border border-success/20 bg-success/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-300">
+                      {providerBadge(option)}
                     </span>
                   ) : null}
                 </span>
@@ -182,19 +177,9 @@ export function ApiKeyModal() {
         <div className="space-y-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4 text-sm">
           <div className="flex items-start gap-3">
             <ReceiptText size={16} className="mt-0.5 shrink-0 text-accent" />
-            {provider.free ? (
-              <p className="leading-relaxed text-muted">
-                <span className="font-semibold text-cream">CogVideoX-Flash is free on Zhipu BigModel.</span> There is no
-                per-clip charge from Zhipu, but you need a Zhipu account and free-model rate and concurrency limits
-                apply. Clips are 5 seconds, 1080p and silent.
-              </p>
-            ) : (
-              <p className="leading-relaxed text-muted">
-                <span className="font-semibold text-cream">Google bills your account directly.</span> Video generation
-                has no Gemini free tier, so billing must be enabled on your Google AI Studio / Cloud project. A 5s 720p
-                clip costs about <span className="font-semibold text-cream">$0.35</span>.
-              </p>
-            )}
+            <p className="leading-relaxed text-muted">
+              <span className="font-semibold text-cream">{provider.keyNoteTitle}</span> {provider.keyNote}
+            </p>
           </div>
           <div className="flex items-start gap-3">
             <Lock size={16} className="mt-0.5 shrink-0 text-accent" />

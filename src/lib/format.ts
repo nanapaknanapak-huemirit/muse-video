@@ -1,3 +1,5 @@
+import type { ProviderId } from '../data/catalog';
+
 export function formatUsd(value: number): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -54,11 +56,17 @@ export function formatDuration(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-export function renderPhase(elapsedSeconds: number, provider: 'gemini' | 'zhipu' = 'gemini'): string {
+export function renderPhase(elapsedSeconds: number, provider: ProviderId = 'gemini'): string {
   if (provider === 'zhipu') {
     if (elapsedSeconds < 12) return 'Sending your prompt to Zhipu';
     if (elapsedSeconds < 45) return 'Directing the scene';
     if (elapsedSeconds < 110) return 'Rendering your video';
+    return 'Finishing your clip';
+  }
+  if (provider === 'clod') {
+    if (elapsedSeconds < 12) return 'Sending your prompt to CLōD';
+    if (elapsedSeconds < 45) return 'Directing the scene';
+    if (elapsedSeconds < 110) return 'Rendering picture and sound';
     return 'Finishing your clip';
   }
   if (elapsedSeconds < 12) return 'Sending your prompt to Gemini';

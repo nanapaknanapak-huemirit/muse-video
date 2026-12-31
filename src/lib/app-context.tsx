@@ -8,6 +8,7 @@ import type { ApiKeysStatus, AppConfig, User } from './types';
 const EMPTY_API_KEYS: ApiKeysStatus = {
   gemini: { connected: false },
   zhipu: { connected: false },
+  clod: { connected: false },
 };
 
 type ToastTone = 'info' | 'success' | 'error';

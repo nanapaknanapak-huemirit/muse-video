@@ -7,6 +7,7 @@ import type { Express } from 'express';
 
 const TEST_KEY = 'AIzaSyMockTestKey1234';
 const TEST_ZHIPU_KEY = 'zhipu-mock-test-key-5678';
+const TEST_CLOD_KEY = 'clod-mock-test-key-9012';
 const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const TINY_WEBP_DATA_URL = `data:image/webp;base64,${Buffer.from('RIFF\x24\x00\x00\x00WEBPVP8 ').toString('base64')}`;
@@ -65,7 +66,11 @@ describe('Muse Video API', () => {
     const response = await request(app).get('/api/config').expect(200);
     expect(response.body.model.id).toBe('gemini-omni-1.2-flash');
     expect(response.body.defaultProvider).toBe('gemini');
-    expect(response.body.providers.map((provider: { id: string }) => provider.id)).toEqual(['gemini', 'zhipu']);
+    expect(response.body.providers.map((provider: { id: string }) => provider.id)).toEqual([
+      'gemini',
+      'zhipu',
+      'clod',
+    ]);
     expect(response.body.providers.find((provider: { id: string }) => provider.id === 'zhipu')).toMatchObject({
       modelId: 'cogvideox-flash',
       free: true,
@@ -73,6 +78,15 @@ describe('Muse Video API', () => {
       durations: [5],
       resolutions: ['1080p'],
       maxPromptLength: 512,
+    });
+    expect(response.body.providers.find((provider: { id: string }) => provider.id === 'clod')).toMatchObject({
+      modelId: 'clod/ltx-2p5',
+      free: true,
+      freeDailyLimit: 3,
+      audio: true,
+      durations: [5, 10],
+      resolutions: ['720p'],
+      maxPromptLength: 2000,
     });
     expect(response.body.durations).toEqual([5, 10, 15]);
     expect(response.body.resolutions).toEqual(['360p', '720p', '1080p']);
@@ -295,6 +309,72 @@ describe('Muse Video API', () => {
     const imageFinished = await waitForGeneration(imageCreate.body.generation.id as string);
     expect(imageFinished.status).toBe('succeeded');
     expect(imageFinished.provider).toBe('zhipu');
+    await agent
+      .get(imageFinished.sourceImageUrl as string)
+      .expect(200)
+      .expect('Content-Type', /image\/png/);
+  });
+
+  it('stores a CLōD key and runs free LTX 2.5 text and image generations', async () => {
+    const save = await agent
+      .put('/api/account/api-keys/clod')
+      .send({ apiKey: TEST_CLOD_KEY })
+      .expect(200);
+    expect(save.body).toMatchObject({ connected: true, last4: '9012' });
+    expect(JSON.stringify(save.body)).not.toContain(TEST_CLOD_KEY);
+
+    const list = await agent.get('/api/account/api-keys').expect(200);
+    expect(list.body.keys.clod).toMatchObject({ connected: true, last4: '9012' });
+    expect(JSON.stringify(list.body)).not.toContain(TEST_CLOD_KEY);
+
+    const base = {
+      provider: 'clod',
+      mode: 'text',
+      prompt: 'A paper lantern drifting over a misty lake at dawn',
+      aspectRatio: '16:9',
+      durationSeconds: 5,
+      resolution: '720p',
+    };
+    await agent.post('/api/generations').send({ ...base, durationSeconds: 15 }).expect(400);
+    await agent.post('/api/generations').send({ ...base, resolution: '1080p' }).expect(400);
+    await agent.post('/api/generations').send({ ...base, prompt: 'x'.repeat(2001) }).expect(400);
+    await agent
+      .post('/api/generations')
+      .send({ ...base, mode: 'image', imageDataUrl: TINY_WEBP_DATA_URL })
+      .expect(400);
+
+    const create = await agent
+      .post('/api/generations')
+      .send({ ...base, durationSeconds: 10 })
+      .expect(201);
+    const created = create.body.generation;
+    expect(created.provider).toBe('clod');
+    expect(created.estimatedCostUsd).toBe(0);
+    const finished = await waitForGeneration(created.id as string);
+    expect(finished.status).toBe('succeeded');
+    expect(finished.provider).toBe('clod');
+    expect(finished.durationSeconds).toBe(10);
+
+    const retry = await agent.post(`/api/generations/${created.id}/retry`).send({}).expect(201);
+    expect(retry.body.generation.provider).toBe('clod');
+    const retriedFinished = await waitForGeneration(retry.body.generation.id as string);
+    expect(retriedFinished.status).toBe('succeeded');
+
+    const imageCreate = await agent
+      .post('/api/generations')
+      .send({
+        ...base,
+        mode: 'image',
+        prompt: 'Slow orbit around the subject with soft morning light',
+        aspectRatio: '9:16',
+        durationSeconds: 5,
+        resolution: '720p',
+        imageDataUrl: `data:image/png;base64,${TINY_PNG_BASE64}`,
+      })
+      .expect(201);
+    const imageFinished = await waitForGeneration(imageCreate.body.generation.id as string);
+    expect(imageFinished.status).toBe('succeeded');
+    expect(imageFinished.provider).toBe('clod');
     await agent
       .get(imageFinished.sourceImageUrl as string)
       .expect(200)

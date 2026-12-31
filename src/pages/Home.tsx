@@ -30,6 +30,7 @@ import {
   TEMPLATES,
   TRENDING,
   estimateCostFor,
+  providerBadge,
   providerFor,
   type AspectRatio,
   type DurationSeconds,
@@ -45,19 +46,23 @@ const FEATURE_ICONS = { Type, Image: ImageIcon, AudioLines, ShieldCheck } as con
 const FAQS = [
   {
     q: 'Is Muse Video really free?',
-    a: 'Yes. Muse Video never charges a subscription or sells credits. Start on the free CogVideoX-Flash track with your own Zhipu BigModel API key, or connect a Google Gemini key for paid clips with native sound. Each provider bills or limits your own account directly — we add no markup.',
+    a: 'Yes. Muse Video never charges a subscription or sells credits. Start free with Zhipu CogVideoX-Flash (silent) or CLōD LTX 2.5 (3 videos/day with sound), or connect a Google Gemini key for paid longer clips with native sound. Each provider bills or limits your own account directly — we add no markup.',
   },
   {
     q: 'How does “bring your own key” work?',
-    a: 'Create a Zhipu BigModel key or a Gemini key in Google AI Studio, paste it into Settings, and our server validates it with that provider. Keys are encrypted with AES-256-GCM, never returned to your browser after saving, and only decrypted while your own clip is rendering.',
+    a: 'Create a Zhipu, CLōD or Gemini key, paste it into Settings, and our server validates it with that provider. Keys are encrypted with AES-256-GCM, never returned to your browser after saving, and only decrypted while your own clip is rendering.',
   },
   {
     q: 'Do I need billing enabled?',
-    a: 'Gemini Omni Flash has no free tier, so your Google AI Studio or Cloud project needs billing enabled. CogVideoX-Flash is free on Zhipu BigModel, but you still need an eligible Zhipu account, and free-model rate/concurrency limits apply.',
+    a: 'Gemini Omni Flash has no free tier, so your Google AI Studio or Cloud project needs billing enabled. CogVideoX-Flash is free on Zhipu BigModel, and CLōD includes 3 free videos per day with no card. Free-tier eligibility, daily allowances and rate limits still apply.',
   },
   {
     q: 'What can I create with CogVideoX-Flash?',
     a: 'A 5-second, 1080p silent clip in 16:9 or 9:16, from a text prompt of up to 512 characters or a JPEG/PNG image up to 5 MB. It is ideal for quick visual ideas and establishing shots without a per-clip bill.',
+  },
+  {
+    q: 'What can I create with CLōD LTX 2.5?',
+    a: 'A 5 or 10-second 720p clip with sound in 16:9 or 9:16, from a prompt of up to 2,000 characters or a JPEG/PNG starting image up to 6 MB. CLōD includes 3 free videos per day, resetting at 00:00 UTC; paid top-ups are optional.',
   },
   {
     q: 'What can I create with Gemini Omni Flash?',
@@ -69,7 +74,7 @@ const FAQS = [
   },
   {
     q: 'What happens if a generation fails?',
-    a: 'If a provider rejects the request, your key hits a limit or the server restarts mid-render, the job is marked failed with the reason. You can retry it with the same prompt and settings. Failed Gemini requests are not billed by Google; Zhipu has no per-clip charge.',
+    a: 'If a provider rejects the request, your key hits a limit or the server restarts mid-render, the job is marked failed with the reason. You can retry it with the same prompt and settings. Failed Gemini requests are not billed by Google; Zhipu has no per-clip charge and failed CLōD jobs are not billed.',
   },
 ];
 
@@ -241,9 +246,9 @@ export function HomePage() {
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent/20 text-accent">
                 <Sparkles size={12} />
               </span>
-              Two BYOK video tracks
+              Three BYOK video tracks
               <span className="mx-0.5 h-3 w-px bg-white/15" />
-              <span className="text-muted">Free CogVideoX-Flash · Gemini with sound</span>
+              <span className="text-muted">Zhipu &amp; CLōD free · Gemini with sound</span>
             </div>
 
             <h1 className="fade-up mt-5 font-display text-[43px] font-extrabold leading-[0.98] tracking-[-0.045em] text-cream sm:text-[64px] lg:text-[76px]">
@@ -253,8 +258,9 @@ export function HomePage() {
             </h1>
 
             <p className="fade-up mt-6 max-w-[610px] text-[16px] leading-relaxed text-[#c3c0d6] sm:text-lg">
-              Turn a sentence or a photo into cinematic video. Start free with a silent 5-second clip on
-              CogVideoX-Flash, or connect Gemini Omni Flash for clips up to 15 seconds with native sound.
+              Turn a sentence or a photo into cinematic video. Start free with a silent 5-second clip on CogVideoX-Flash
+              or a 5–10 second clip with sound on CLōD, or connect Gemini Omni Flash for clips up to 15 seconds with
+              native sound.
             </p>
 
             <div className="fade-up mt-7 flex flex-wrap items-center gap-3">
@@ -274,8 +280,8 @@ export function HomePage() {
 
             <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3 text-xs text-[#aaa7bd]">
               {[
-                ['Free silent track', Gift],
-                ['Audio on Gemini', AudioLines],
+                ['Free on Zhipu & CLōD', Gift],
+                ['Sound on Gemini & CLōD', AudioLines],
                 ['Up to 1080p', Zap],
                 ['16:9 & 9:16', ImageIcon],
               ].map(([label, Icon]) => {
@@ -314,7 +320,7 @@ export function HomePage() {
             </button>
           </div>
 
-          <div className="mb-3 grid gap-2 sm:grid-cols-2">
+          <div className="mb-3 grid gap-2 sm:grid-cols-3">
             {PROVIDERS.map((option) => {
               const active = option.id === providerId;
               return (
@@ -348,12 +354,10 @@ export function HomePage() {
                             : 'border-accent/25 bg-accent/10 text-[#d3c5ff]',
                         )}
                       >
-                        {option.free ? 'Free' : 'Paid API'}
+                        {providerBadge(option)}
                       </span>
                     </span>
-                    <span className="mt-0.5 block text-[10px] text-faint">
-                      {option.free ? '5s · 1080p · silent' : '5–15s · 360p–1080p · native audio'}
-                    </span>
+                    <span className="mt-0.5 block text-[10px] leading-snug text-faint">{option.summary}</span>
                   </span>
                 </button>
               );
@@ -433,14 +437,10 @@ export function HomePage() {
             </div>
             <div className="flex items-center justify-between gap-4 xl:justify-end">
               <div className="text-right">
-                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-faint">
-                  {provider.free ? 'Cost' : 'Est. Google cost'}
-                </p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-faint">{provider.costLabel}</p>
                 <p className="mt-0.5 text-sm font-bold text-cream">
                   {provider.free ? 'Free' : formatUsd(cost)}{' '}
-                  <span className="text-[11px] font-medium text-faint">
-                    · {provider.free ? 'Zhipu free model' : 'billed to your key'}
-                  </span>
+                  <span className="text-[11px] font-medium text-faint">· {provider.costNote}</span>
                 </p>
               </div>
               <div className="hidden h-10 w-px bg-white/[0.08] xl:block" />
@@ -468,7 +468,7 @@ export function HomePage() {
           <SectionHeader
             eyebrow="Trending right now"
             title="Prompts worth stealing"
-            description="Sample clips and prompts from the kinds of scenes both tracks can create. Tap any card to open its prompt in the studio on your selected track."
+            description="Sample clips and prompts from the kinds of scenes all three tracks can create. Tap any card to open its prompt in the studio on your selected track."
             action={{ label: 'Browse inspiration', to: '/inspiration' }}
           />
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -509,8 +509,8 @@ export function HomePage() {
         <section>
           <SectionHeader
             eyebrow="Built for real ideas"
-            title="Two tracks. Start free, add sound when you need it."
-            description="No timeline and no keyframes. Generate a silent clip free on CogVideoX-Flash, or switch to Gemini Omni Flash for longer clips with picture and sound together."
+            title="Three tracks. Start free, add sound when you need it."
+            description="No timeline and no keyframes. Generate a silent clip free on CogVideoX-Flash, a free daily clip with sound on CLōD LTX 2.5, or switch to Gemini Omni Flash for longer clips with picture and sound together."
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map((feature) => {
@@ -635,8 +635,8 @@ export function HomePage() {
                 Three steps from thought to <span className="text-gradient">motion.</span>
               </h2>
               <p className="mt-4 max-w-md text-sm leading-relaxed text-muted sm:text-[15px]">
-                No credit packs, no subscriptions, no watermark. Start free on CogVideoX-Flash with your Zhipu key, or
-                connect Gemini for native sound and pay Google directly with zero markup.
+                No credit packs, no subscriptions, no watermark. Start free on CogVideoX-Flash with your Zhipu key or
+                LTX 2.5 with your CLōD key, or connect Gemini for native sound and pay Google directly with zero markup.
               </p>
               <Link to="/generate" className="mt-6 inline-flex">
                 <span className="ring-focus inline-flex h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-[#8b6cff] to-[#c084fc] px-5 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(139,108,255,0.8)] transition hover:brightness-110">
@@ -650,13 +650,13 @@ export function HomePage() {
                   n: '01',
                   icon: KeyRound,
                   title: 'Sign in and connect a provider key',
-                  body: 'Create a free account, then paste a Zhipu BigModel key for the free track or a Google Gemini key for paid clips with sound. We validate and encrypt it.',
+                  body: 'Create a free account, then paste a Zhipu or CLōD key for a free track or a Google Gemini key for paid clips. We validate and encrypt it.',
                 },
                 {
                   n: '02',
                   icon: WandSparkles,
                   title: 'Pick your track and describe the scene',
-                  body: 'Choose CogVideoX-Flash for a free silent 5s / 1080p clip, or Gemini Omni Flash for 5–15s with native audio. Both support text and image to video.',
+                  body: 'Choose CogVideoX-Flash for a free silent 5s / 1080p clip, CLōD LTX 2.5 for free daily clips with sound, or Gemini Omni Flash for longer clips. All support text and image to video.',
                 },
                 {
                   n: '03',
@@ -685,7 +685,7 @@ export function HomePage() {
           <SectionHeader
             eyebrow="Good to know"
             title="Questions, answered"
-            description="Everything about the free track, paid Gemini clips, your API keys and limits."
+            description="Everything about the free tracks, paid Gemini clips, your API keys and limits."
           />
           <div className="grid gap-3 lg:grid-cols-2">
             {FAQS.map((faq) => (
@@ -709,7 +709,7 @@ export function HomePage() {
             Your next video is one sentence away.
           </h2>
           <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted sm:text-[15px]">
-            Create an account, connect your Zhipu key and start a free silent clip, or add Gemini for longer clips with
+            Create an account, connect a Zhipu or CLōD key and start a free clip, or add Gemini for longer clips with
             sound.
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
@@ -726,7 +726,8 @@ export function HomePage() {
             </Link>
           </div>
           <p className="mt-4 text-[11px] text-faint">
-            No card required for Muse Video · Zhipu free limits and Google paid usage apply to your provider accounts
+            No card required for Muse Video · Zhipu &amp; CLōD free limits and Google paid usage apply to your provider
+            accounts
           </p>
         </section>
       </div>

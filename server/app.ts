@@ -15,6 +15,7 @@ import {
   PROVIDER_IDS,
   RESOLUTIONS,
   estimateCostFor,
+  imageTypesLabel,
   isProviderId,
   providerFor,
   resolveProviderId,
@@ -35,6 +36,7 @@ import { config, getAllowedOrigins } from './config';
 import { encryptSecret } from './crypto';
 import { getDb, removeFileIfExists, resolveDataPath } from './db';
 import { enqueueGeneration, initJobs } from './jobs';
+import { validateClodKey } from './clod';
 import { validateGeminiKey } from './gemini';
 import { validateZhipuKey } from './zhipu';
 import { toClientGeneration, type GenerationRow } from './types';
@@ -150,7 +152,12 @@ function getAllApiKeyStatuses(userId: string): Record<ProviderId, ApiKeyStatus> 
 }
 
 async function saveProviderKey(userId: string, providerId: ProviderId, apiKey: string): Promise<ApiKeyStatus> {
-  const validation = providerId === 'zhipu' ? await validateZhipuKey(apiKey) : await validateGeminiKey(apiKey);
+  const validation =
+    providerId === 'zhipu'
+      ? await validateZhipuKey(apiKey)
+      : providerId === 'clod'
+        ? await validateClodKey(apiKey)
+        : await validateGeminiKey(apiKey);
   if (!validation.ok) throw new HttpError(400, validation.message);
 
   const db = getDb();
@@ -190,7 +197,10 @@ function validateProviderGeneration(
   }
   if (image) {
     if (!provider.imageTypes.includes(image.mimeType)) {
-      throw new HttpError(400, `${provider.modelName} needs a JPEG or PNG image. Upload a different image.`);
+      throw new HttpError(
+        400,
+        `${provider.modelName} needs a ${imageTypesLabel(provider)} image. Upload a different image.`,
+      );
     }
     if (image.buffer.length > provider.maxImageBytes) {
       const limitMb = Math.round(provider.maxImageBytes / (1024 * 1024));

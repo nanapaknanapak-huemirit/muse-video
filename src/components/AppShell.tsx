@@ -15,7 +15,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { PROVIDERS } from '../data/catalog';
+import { PROVIDERS, providerBadge } from '../data/catalog';
 import { useApp } from '../lib/app-context';
 import { initials } from '../lib/format';
 import { Button, Logo } from './ui';
@@ -125,8 +125,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 <div className="min-w-0">
                   <p className="truncate text-[13px] font-semibold text-cream">{provider.modelName}</p>
                   <p className="text-[11px] text-muted">
-                    {provider.id === 'zhipu' ? 'Zhipu' : 'Google'} · {provider.free ? 'Free' : 'Paid API'} ·{' '}
-                    {provider.audio ? 'Native audio' : 'Silent'}
+                    {provider.company} · {providerBadge(provider)} · {provider.audio ? 'With sound' : 'Silent'}
                   </p>
                 </div>
               </div>
@@ -152,8 +151,8 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             Free · bring your own key
           </div>
           <p className="mt-1.5 text-[11px] leading-relaxed text-faint">
-            No subscription or credits. Start free with your own Zhipu key for silent clips, or connect Gemini for clips
-            with sound and pay Google only for what you generate.
+            No subscription or credits. Start free with your own Zhipu or CLōD key, or connect Gemini for longer clips
+            and pay Google only for what you generate.
           </p>
           <Link
             to="/pricing"
@@ -193,7 +192,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <div className="rounded-2xl border border-white/[0.08] bg-gradient-to-br from-white/[0.06] to-transparent p-3.5">
             <p className="text-sm font-semibold text-cream">Save your creations</p>
             <p className="mt-1 text-[11px] leading-relaxed text-faint">
-              Sign in to generate clips, keep a private history and connect your Gemini or Zhipu key.
+              Sign in to generate clips, keep a private history and connect your Gemini, Zhipu or CLōD key.
             </p>
             <Button size="sm" full className="mt-3" onClick={() => openAuth('Sign in to start creating.')}>
               <LogIn size={15} /> Sign in
@@ -231,8 +230,8 @@ function Footer() {
         <div className="flex flex-col gap-2">
           <Logo />
           <p className="max-w-md text-xs leading-relaxed text-faint">
-            Free AI video studio with two BYOK tracks: CogVideoX-Flash (free, silent) and Gemini Omni Flash (paid,
-            native audio). No subscription, no credits, no watermark.
+            Free AI video studio with three BYOK tracks: Zhipu CogVideoX-Flash, CLōD LTX 2.5 (3 free videos/day) and
+            Gemini Omni Flash (paid, native audio). No subscription, no credits, no watermark.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
@@ -257,10 +256,10 @@ export function AppShell() {
   const connectedCount = connectedProviders.length;
   const keyButtonLabel = apiKeysLoading
     ? 'Checking keys…'
-    : connectedCount === 2
-      ? '2 keys linked'
-      : connectedCount === 1
-        ? `${connectedProviders[0].id === 'zhipu' ? 'Zhipu' : 'Gemini'} key linked`
+    : connectedCount === 1
+      ? `${connectedProviders[0].keyLabel} key linked`
+      : connectedCount > 1
+        ? `${connectedCount} keys linked`
         : 'Add API key';
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -293,8 +292,8 @@ export function AppShell() {
         <div className="relative z-20 flex min-h-[34px] items-center justify-center gap-2 bg-gradient-to-r from-[#231541] via-[#4d2585] to-[#231541] px-3 py-2 text-center text-[11px] font-medium text-[#e9e2ff] sm:text-xs">
           <Sparkles size={13} className="hidden shrink-0 text-[#d7c8ff] sm:block" />
           <span>
-            <span className="font-bold text-white">Free to use</span> · Start free with your Zhipu key or connect
-            Gemini for clips with sound. No subscription, no credits.
+            <span className="font-bold text-white">Free to use</span> · Start free with Zhipu or CLōD, or connect
+            Gemini for longer clips with sound. No subscription, no credits.
           </span>
           <Link
             to="/pricing"
