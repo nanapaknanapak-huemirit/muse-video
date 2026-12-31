@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: muse-video
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: muse-video-data
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /app/data
+      - key: KEY_ENCRYPTION_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: MAX_CONCURRENT_JOBS_PER_USER
+        value: "2"
+      - key: MAX_WORKERS
+        value: "3"
+      - key: DAILY_GENERATION_LIMIT
+        value: "25"

@@ -21,7 +21,7 @@ if (!encryptionSecret) {
 export const config = {
   port: numberFromEnv('PORT', 8788),
   isProd,
-  appUrl: process.env.APP_URL || 'http://localhost:5173',
+  appUrl: process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   devAuthEnabled: !isProd,
   geminiMock: process.env.GEMINI_MOCK === '1',

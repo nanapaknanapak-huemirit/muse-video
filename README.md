@@ -142,6 +142,21 @@ The `api_keys` table uses composite primary key `(user_id, provider)`. On startu
 
 ## Production Deployment
 
+### Deploy to Render
+
+GitHub Pages cannot host this app because it needs a Node server, SQLite and persistent media storage. The included `render.yaml` Blueprint runs the Docker image on Render with a persistent disk at `/app/data`.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/nanapaknanapak-huemirit/muse-video)
+
+1. Click **Deploy to Render**, sign in to Render and connect the GitHub repository.
+2. Render creates the `muse-video` Docker web service, generates `KEY_ENCRYPTION_SECRET`, and mounts a 1 GB disk at `/app/data`. A persistent disk requires a paid instance type (Starter or higher); the free instance type cannot keep data across deploys.
+3. Set `GOOGLE_CLIENT_ID` to your Google OAuth Web client ID. In Google Cloud Console, add the Render URL (`https://<service-name>.onrender.com`) to **Authorized JavaScript origins**. Without a client ID, production sign-in is disabled.
+4. Deploy and open the Render URL. `APP_URL` defaults to Render's `RENDER_EXTERNAL_URL`; set `APP_URL` explicitly if you attach a custom domain, and add that domain to the Google OAuth origins too.
+
+Run one instance only. The in-memory job queue, SQLite database and rendered files live on the attached disk.
+
+### Manual deployment
+
 ```bash
 cp .env.example .env
 # Set at minimum:
