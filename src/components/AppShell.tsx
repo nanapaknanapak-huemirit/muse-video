@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import {
   Clapperboard,
   Compass,
+  ExternalLink,
   Gift,
   History,
   Home,
@@ -240,6 +241,14 @@ function Footer() {
           <Link to="/inspiration" className="ring-focus rounded transition hover:text-cream">Inspiration</Link>
           <Link to="/pricing" className="ring-focus rounded transition hover:text-cream">Free access</Link>
           <Link to="/settings" className="ring-focus rounded transition hover:text-cream">Settings</Link>
+          <a
+            href="https://github.com/nanapaknanapak-huemirit/muse-video"
+            target="_blank"
+            rel="noreferrer"
+            className="ring-focus inline-flex items-center gap-1.5 rounded transition hover:text-cream"
+          >
+            <ExternalLink size={13} /> GitHub
+          </a>
         </div>
       </div>
       <div className="mx-auto mt-6 flex max-w-[1240px] flex-col gap-1 border-t border-white/[0.05] pt-5 text-[11px] text-faint sm:flex-row sm:items-center sm:justify-between">
