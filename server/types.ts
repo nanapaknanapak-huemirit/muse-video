@@ -1,4 +1,5 @@
 import { resolveProviderId, type ProviderId } from '../src/data/catalog';
+import { config } from './config';
 
 export type GenerationStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 
@@ -15,6 +16,7 @@ export interface GenerationRow {
   resolution: '360p' | '720p' | '1080p';
   status: GenerationStatus;
   video_path: string | null;
+  export_path: string | null;
   mime_type: string | null;
   provider_interaction_id: string | null;
   error_message: string | null;
@@ -40,6 +42,7 @@ export interface ClientGeneration {
   completedAt: string | null;
   videoUrl: string | null;
   sourceImageUrl: string | null;
+  localVideoPath: string | null;
   model: string;
 }
 
@@ -60,6 +63,7 @@ export function toClientGeneration(row: GenerationRow): ClientGeneration {
     completedAt: row.completed_at,
     videoUrl: row.status === 'succeeded' && row.video_path ? `/api/generations/${row.id}/media` : null,
     sourceImageUrl: row.upload_id ? `/api/generations/${row.id}/source` : null,
+    localVideoPath: !config.isProd && row.status === 'succeeded' ? (row.export_path ?? null) : null,
     model: row.model,
   };
 }

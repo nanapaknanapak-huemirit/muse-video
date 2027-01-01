@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS generations (
   resolution TEXT NOT NULL,
   status TEXT NOT NULL,
   video_path TEXT,
+  export_path TEXT,
   mime_type TEXT,
   provider_interaction_id TEXT,
   error_message TEXT,
@@ -121,6 +122,9 @@ export function migrateDb(database: DatabaseSync): void {
   }>;
   if (!generationColumns.some((column) => column.name === 'provider')) {
     database.exec("ALTER TABLE generations ADD COLUMN provider TEXT NOT NULL DEFAULT 'gemini'");
+  }
+  if (!generationColumns.some((column) => column.name === 'export_path')) {
+    database.exec('ALTER TABLE generations ADD COLUMN export_path TEXT');
   }
   database.exec("UPDATE generations SET provider = 'gemini' WHERE provider = 'google'");
 }

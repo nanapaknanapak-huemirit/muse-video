@@ -39,6 +39,7 @@ export interface Generation {
   completedAt: string | null;
   videoUrl: string | null;
   sourceImageUrl: string | null;
+  localVideoPath: string | null;
   model: string;
 }
 

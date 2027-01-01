@@ -76,6 +76,7 @@ Copy `.env.example` to `.env`:
 | `GOOGLE_CLIENT_ID` | empty | Google OAuth Web Client ID. Required for real Google sign-in. |
 | `KEY_ENCRYPTION_SECRET` | dev fallback only | Secret used to derive the AES-256-GCM key. **Required and must be long/random in production.** |
 | `DATA_DIR` | `<cwd>/data` | SQLite database, uploaded images and rendered videos. |
+| `OPENCODE_EXPORT_DIR` | `<cwd>/opencode-media` (empty in tests) | Folder where finished clips are copied with a `.json` sidecar for external playback and the OpenCode plugin. Set to an empty value to disable. |
 | `MAX_CONCURRENT_JOBS_PER_USER` | `2` | Maximum active clips per account. |
 | `MAX_WORKERS` | `3` | Global in-process render concurrency. |
 | `DAILY_GENERATION_LIMIT` | `25` | Daily clip creation limit per account. |
@@ -103,6 +104,75 @@ Copy `.env.example` to `.env`:
 | `npm start` | Runs the production server (`NODE_ENV=production`), which serves `dist/` and the API. |
 | `npm run typecheck` | TypeScript check (`tsc --noEmit`). |
 | `npm test` | Runs the Vitest/Supertest API suite against the mock providers. |
+| `npm run clips -- list [--json] [--limit N]` | Lists finished clips with absolute file paths (reads `data/muse.db`; no server needed). |
+| `npm run clips -- latest [--json]` | Prints the absolute path of the newest finished clip. |
+
+## Viewing clips (external player + OpenCode)
+
+Finished clips are written to `data/videos/<id>.mp4` and, by default, copied to
+`opencode-media/` with a readable name such as
+`20270101-101500-gemini-a-slow-dolly-through-a-neon-alley-1a2b3c4d.mp4` plus a
+`.json` sidecar (generation id, prompt, provider, model, duration, resolution,
+cost, bytes). `opencode-media/` is gitignored and safe to delete; clips over
+OpenCode's 20 MiB inline media limit are skipped with a warning.
+
+For promotional videos with music, voiceover and animation, play the exported
+MP4 in **VLC** or another external player. Muse Video copies the provider's MP4
+bytes untouched (CLōD requests `generate_audio: true`); it never re-encodes or
+strips audio. Do not use `opencode-media-panel` for finished audio clips: that
+TUI plugin extracts frames with FFmpeg and drops the audio track.
+`opencode-media-studio` is optional and only useful for models that accept
+audio/video natively; external playback is not required to depend on it.
+
+### Auto-open in VLC (OpenCode Desktop GUI plugin)
+
+The repo ships `.opencode/muse-video/`, configured in `opencode.jsonc`:
+
+- **GUI part** (`init.ts`, `plugin.toml`) watches the workspace's
+  `opencode-media/` folder. When a new `.json` sidecar and matching `.mp4` appear,
+  it marks the clip seen, shows a **Muse Video clip ready** toast (Open in
+  player / Show in folder / Copy path), and auto-opens the newest clip in VLC
+  (or the configured player/default app).
+- **Server part** (`index.ts`) provides the agent tools:
+  - `muse_video_clips` — list exported clips with absolute paths and metadata.
+  - `muse_video_show` — attach a clip as `video/mp4` for models that accept
+    video input or the OpenCode Media tab. For full-audio review, use VLC.
+
+OpenCode Desktop asks for approval the first time it loads the GUI plugin
+(Settings → Extensions → Plugins; it requests the `process` capability for the
+VLC spawn fallback). Changing any plugin file changes its hash and asks again;
+for development run `opencode-desktop --plugin-hot` or use **Reload**. Existing
+clips are ignored on the first run unless `openExistingOnStart` is `true`.
+
+Options in `opencode.jsonc` under the plugin entry:
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `player` | `"vlc"` | External player to launch. `"default"` uses the system default app. |
+| `autoOpen` | `true` | Launch the player automatically for each new clip batch. |
+| `notify` | `true` | Show the toast with Open / Show in folder / Copy path actions. |
+| `openExistingOnStart` | `false` | Open the newest existing clip on first launch instead of only seeding seen ids. |
+
+The GUI watcher is confined to the workspace `opencode-media/` folder. If
+`OPENCODE_EXPORT_DIR` points outside the workspace, use the CLI path below or
+open the file manually; the server-side export, CLI and tools still work.
+
+### Other ways to open or share a clip
+
+- **CLI.** Run `npm run clips -- latest` to get the newest file path and open it
+  with VLC, or `npm run clips -- list --json` for metadata.
+- **Ask the agent.** Use `muse_video_clips` for paths and `muse_video_show` to
+  attach a clip when a model supports video input.
+- **Attach manually.** Drag the exported MP4 into the OpenCode Desktop prompt or
+  use **Attach file**. This appears in the session's Media tab; enabling
+  **Settings → Experimental → Media in the timeline** also shows it inline.
+
+The Muse Video **History** detail view shows the exported file name with a
+**Copy path** button (local, non-production servers only; the API field is
+`localVideoPath`). Deleting a clip or account removes its exported MP4 and
+sidecar. In production (`NODE_ENV=production`) `localVideoPath` is `null`, and
+exports only happen if the server can write to its export folder; remote hosting
+such as Render is not reachable from local OpenCode.
 
 ## How It Works
 
@@ -113,7 +183,7 @@ Copy `.env.example` to `.env`:
    - **Zhipu:** `POST /api/paas/v4/videos/generations` on `open.bigmodel.cn` with `model: 'cogvideox-flash'`, prompt and an optional 1080p `size` (omitting `duration`, which is not part of the CogVideoX schema), retries once without `size` if Zhipu rejects that optional field, then polls `GET /async-result/:id` and downloads the signed MP4 URL.
    - **CLōD:** `POST /v1/videos` on `api.clod.io` with `model: 'clod/ltx-2p5'`, prompt, `seconds`, `aspect_ratio`, `generate_audio: true`, an optional starting `image` data URL and an `Idempotency-Key`, polls `GET /v1/videos/:id` until `completed`, then downloads the signed `download_url` (falling back to authenticated `/content`).
    - **Gemini:** `POST /v1beta/interactions` on Google with `gemini-omni-1.2-flash`, `delivery: 'uri'`, `store: true`, polls the returned file until active, and downloads the MP4.
-5. The finished video is written under `data/videos`. The browser polls `GET /api/generations/:id` while a clip is active. Completed clips are served through authenticated `/media` and `/source` routes with range support for video playback and seeking.
+5. The finished video is written under `data/videos` and copied byte-for-byte to `OPENCODE_EXPORT_DIR` (`opencode-media/` by default) with a `.json` sidecar for external playback and the OpenCode plugin. The browser polls `GET /api/generations/:id` while a clip is active. Completed clips are served through authenticated `/media` and `/source` routes with range support for video playback and seeking.
 6. Failed generations store a user-safe error message. Retrying creates a fresh generation with the same provider and settings rather than mutating history.
 
 ### Database migration

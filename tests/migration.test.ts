@@ -39,8 +39,8 @@ describe('database migration', () => {
     const legacyKey = db.prepare('SELECT provider, encrypted_key, last4 FROM api_keys WHERE user_id = ?').get('user_legacy');
     expect(legacyKey).toMatchObject({ provider: 'gemini', encrypted_key: 'v1.legacy-ciphertext', last4: '1234' });
 
-    const legacyGeneration = db.prepare('SELECT provider FROM generations WHERE id = ?').get('gen_legacy');
-    expect(legacyGeneration).toEqual({ provider: 'gemini' });
+    const legacyGeneration = db.prepare('SELECT provider, export_path FROM generations WHERE id = ?').get('gen_legacy');
+    expect(legacyGeneration).toEqual({ provider: 'gemini', export_path: null });
 
     db.prepare(
       `INSERT INTO api_keys (user_id, provider, encrypted_key, last4, created_at, updated_at)

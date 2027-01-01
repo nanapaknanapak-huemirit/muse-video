@@ -1,6 +1,7 @@
 node_modules
 dist
 data
+opencode-media
 .env
 *.log
 .DS_Store

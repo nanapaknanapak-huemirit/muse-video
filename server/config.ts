@@ -2,12 +2,21 @@ import 'dotenv/config';
 import path from 'node:path';
 
 const isProd = process.env.NODE_ENV === 'production';
+const isTest = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
 
 function numberFromEnv(name: string, fallback: number): number {
   const raw = process.env[name];
   if (!raw) return fallback;
   const value = Number(raw);
   return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function resolveOpencodeExportDir(): string | null {
+  const raw = process.env.OPENCODE_EXPORT_DIR;
+  if (raw === '') return null;
+  if (raw) return path.resolve(raw);
+  if (isTest) return null;
+  return path.join(process.cwd(), 'opencode-media');
 }
 
 const encryptionSecret =
@@ -26,6 +35,7 @@ export const config = {
   devAuthEnabled: !isProd,
   geminiMock: process.env.GEMINI_MOCK === '1',
   dataDir: path.resolve(process.env.DATA_DIR || path.join(process.cwd(), 'data')),
+  opencodeExportDir: resolveOpencodeExportDir(),
   encryptionSecret,
   maxConcurrentPerUser: numberFromEnv('MAX_CONCURRENT_JOBS_PER_USER', 2),
   maxWorkers: numberFromEnv('MAX_WORKERS', 3),

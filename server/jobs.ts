@@ -5,6 +5,7 @@ import { decryptSecret } from './crypto';
 import { getDb, removeFileIfExists, resolveDataPath } from './db';
 import { generateClodVideo } from './clod';
 import { generateGeminiVideo } from './gemini';
+import { exportClipForOpenCode, removeExportFile } from './opencode-export';
 import { ProviderError } from './provider-error';
 import { generateZhipuVideo } from './zhipu';
 import type { GenerationRow } from './types';
@@ -118,6 +119,7 @@ async function runJob(id: string): Promise<void> {
     const relativePath = `videos/${id}.mp4`;
     fs.writeFileSync(resolveDataPath(relativePath), result.buffer);
 
+    const completedAt = new Date().toISOString();
     const update = db
       .prepare(
         `UPDATE generations
@@ -125,10 +127,31 @@ async function runJob(id: string): Promise<void> {
              error_message = NULL, completed_at = ?
          WHERE id = ? AND status = 'running'`,
       )
-      .run(relativePath, result.mimeType, result.providerInteractionId, new Date().toISOString(), id);
+      .run(relativePath, result.mimeType, result.providerInteractionId, completedAt, id);
 
     if (Number(update.changes) === 0) {
       removeFileIfExists(relativePath);
+      return;
+    }
+
+    try {
+      const exportPath = exportClipForOpenCode({
+        buffer: result.buffer,
+        mimeType: result.mimeType,
+        generation,
+        completedAt,
+      });
+      if (exportPath) {
+        const exportUpdate = db
+          .prepare('UPDATE generations SET export_path = ? WHERE id = ?')
+          .run(exportPath, id);
+        if (Number(exportUpdate.changes) === 0) removeExportFile(exportPath);
+      }
+    } catch (error) {
+      console.warn(
+        `[job ${id}] OpenCode export failed:`,
+        error instanceof Error ? error.message : 'unknown error',
+      );
     }
   } catch (error) {
     if (error instanceof ProviderError) {

@@ -36,6 +36,7 @@ import { config, getAllowedOrigins } from './config';
 import { encryptSecret } from './crypto';
 import { getDb, removeFileIfExists, resolveDataPath } from './db';
 import { enqueueGeneration, initJobs } from './jobs';
+import { removeExportFile } from './opencode-export';
 import { validateClodKey } from './clod';
 import { validateGeminiKey } from './gemini';
 import { validateZhipuKey } from './zhipu';
@@ -430,11 +431,16 @@ export function createApp(): express.Express {
       file_path: string;
     }>;
     const videos = db
-      .prepare('SELECT video_path FROM generations WHERE user_id = ? AND video_path IS NOT NULL')
-      .all(userId) as unknown as Array<{ video_path: string }>;
+      .prepare(
+        'SELECT video_path, export_path FROM generations WHERE user_id = ? AND (video_path IS NOT NULL OR export_path IS NOT NULL)',
+      )
+      .all(userId) as unknown as Array<{ video_path: string | null; export_path: string | null }>;
     db.prepare('DELETE FROM users WHERE id = ?').run(userId);
     for (const upload of uploads) removeFileIfExists(upload.file_path);
-    for (const video of videos) removeFileIfExists(video.video_path);
+    for (const video of videos) {
+      removeFileIfExists(video.video_path);
+      removeExportFile(video.export_path);
+    }
     destroySession(req, res);
     res.json({ ok: true });
   });
@@ -519,6 +525,7 @@ export function createApp(): express.Express {
     const db = getDb();
     db.prepare('DELETE FROM generations WHERE id = ? AND user_id = ?').run(row.id, req.user!.id);
     removeFileIfExists(row.video_path);
+    removeExportFile(row.export_path);
     removeUploadIfUnreferenced(row.upload_id);
     res.json({ ok: true });
   });

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": [
+    {
+      "package": "./.opencode/muse-video",
+      "options": {
+        "player": "vlc",
+        "autoOpen": true,
+        "notify": true,
+        "openExistingOnStart": false
+      }
+    }
+  ]
+}

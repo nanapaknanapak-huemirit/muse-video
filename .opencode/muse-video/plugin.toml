@@ -1,0 +1,10 @@
+id = "muse-video"
+name = "Muse Video"
+version = "1.0.0"
+contract = "1.22"
+entry = "init.ts"
+description = "Open finished Muse Video clips in VLC with full audio"
+capabilities = ["process"]
+
+[[stores]]
+name = "seen-clip-ids"

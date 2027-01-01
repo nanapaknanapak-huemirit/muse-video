@@ -10,7 +10,8 @@
     "build": "vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "clips": "node scripts/opencode-clips.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.109.0",

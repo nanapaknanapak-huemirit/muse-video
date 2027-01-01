@@ -5,8 +5,10 @@ import clsx from 'clsx';
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle2,
   Clock3,
+  Copy,
   Download,
   ExternalLink,
   History as HistoryIcon,
@@ -510,6 +512,10 @@ function HistoryContent() {
 
             <MetaGrid generation={selected} />
 
+            {selected.status === 'succeeded' && selected.localVideoPath ? (
+              <OpenCodeClipPath path={selected.localVideoPath} />
+            ) : null}
+
             <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.07] pt-4">
               {selected.status === 'succeeded' && selected.videoUrl ? (
                 <a
@@ -820,6 +826,43 @@ function ClipCard({
         </div>
       </div>
     </article>
+  );
+}
+
+function OpenCodeClipPath({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false);
+  const fileName = path.split(/[\\/]/).pop() ?? path;
+
+  const copyPath = async () => {
+    try {
+      await navigator.clipboard.writeText(path);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-white/[0.07] bg-black/20 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-faint">OpenCode export</p>
+          <p className="mt-1 truncate text-[11px] font-semibold text-cream" title={path}>
+            {fileName}
+          </p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={() => void copyPath()}>
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+          {copied ? 'Copied' : 'Copy path'}
+        </Button>
+      </div>
+      <p className="mt-2 break-all text-[11px] leading-relaxed text-faint">{path}</p>
+      <p className="mt-1.5 text-[11px] leading-relaxed text-faint">
+        Attach this MP4 in OpenCode Desktop, or ask the agent to call <code>muse_video_show</code> to play it in the
+        session timeline and Media tab (enable Settings → Experimental → Media in the timeline).
+      </p>
+    </div>
   );
 }
 
