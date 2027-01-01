@@ -7,6 +7,8 @@ import { AppProvider } from './lib/app-context';
 import { ApiError } from './lib/api';
 import './styles.css';
 
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -21,7 +23,7 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={routerBasename}>
         <AppProvider>
           <App />
         </AppProvider>

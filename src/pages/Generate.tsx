@@ -47,6 +47,7 @@ import {
   type Resolution,
 } from '../data/catalog';
 import { ApiError, apiFetch, errorMessage } from '../lib/api';
+import { assetUrl } from '../lib/asset';
 import { useApp } from '../lib/app-context';
 import { formatDate, formatDuration, formatUsd, renderPhase, timeAgo, truncate } from '../lib/format';
 import type { Generation } from '../lib/types';
@@ -997,7 +998,7 @@ function EmptyStage() {
     <div className="card relative overflow-hidden">
       <div className="relative flex min-h-[360px] flex-col items-center justify-center px-6 py-14 text-center">
         <div className="absolute inset-0 opacity-20">
-          <img src="/hero-fallback.webp" alt="" className="h-full w-full object-cover" />
+          <img src={assetUrl('/hero-fallback.webp')} alt="" className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-panel via-panel/80 to-panel/40" />
         </div>
         <div className="relative">

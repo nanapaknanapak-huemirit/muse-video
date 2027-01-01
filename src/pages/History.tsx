@@ -27,6 +27,7 @@ import { AuthRequired, PageLoading } from '../components/AuthRequired';
 import { Button, IconButton, Modal, Pill, Spinner, buttonClasses } from '../components/ui';
 import { providerFor, resolveProviderId } from '../data/catalog';
 import { ApiError, apiFetch, errorMessage } from '../lib/api';
+import { assetUrl } from '../lib/asset';
 import { useApp } from '../lib/app-context';
 import { formatCost, formatDate, formatDuration, formatUsd, renderPhase, timeAgo } from '../lib/format';
 import type { Generation } from '../lib/types';
@@ -925,7 +926,7 @@ function EmptyLibrary() {
   return (
     <div className="card relative mt-6 overflow-hidden">
       <div className="absolute inset-0 opacity-[0.14]">
-        <img src="/hero-fallback.webp" alt="" className="h-full w-full object-cover" />
+        <img src={assetUrl('/hero-fallback.webp')} alt="" className="h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-panel via-panel/85 to-panel/50" />
       </div>
       <div className="relative flex flex-col items-center px-6 py-16 text-center">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { assetUrl } from '../lib/asset';
 
 export function HoverVideo({
   src,
@@ -37,6 +38,8 @@ export function HoverVideo({
   }, [hovered, src]);
 
   const showVideo = Boolean(src && hovered && !failed);
+  const posterSrc = poster ? assetUrl(poster) : undefined;
+  const videoSrc = src ? assetUrl(src) : undefined;
 
   return (
     <div
@@ -48,7 +51,7 @@ export function HoverVideo({
     >
       {poster ? (
         <img
-          src={poster}
+          src={posterSrc}
           alt={alt}
           loading="lazy"
           className={clsx(
@@ -60,8 +63,8 @@ export function HoverVideo({
       {showVideo ? (
         <video
           ref={videoRef}
-          src={src ?? undefined}
-          poster={poster ?? undefined}
+          src={videoSrc}
+          poster={posterSrc}
           muted
           loop
           playsInline

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { LoaderCircle, X } from 'lucide-react';
+import { assetUrl } from '../lib/asset';
 
 type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -83,7 +84,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="ring-focus flex items-center gap-2.5 rounded-lg" aria-label="Muse Video home">
       <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-[11px] shadow-[0_0_24px_-6px_rgba(155,123,255,0.65)] ring-1 ring-white/15">
-        <img src="/logo-64.webp" alt="" className="h-full w-full object-cover" />
+        <img src={assetUrl('/logo-64.webp')} alt="" className="h-full w-full object-cover" />
       </span>
       {!compact ? (
         <span className="font-display text-[19px] font-bold tracking-tight text-cream">

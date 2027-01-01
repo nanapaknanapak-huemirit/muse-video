@@ -39,6 +39,7 @@ import {
 } from '../data/catalog';
 import { HoverVideo } from '../components/HoverVideo';
 import { Button, Pill } from '../components/ui';
+import { assetUrl } from '../lib/asset';
 import { formatUsd } from '../lib/format';
 
 const FEATURE_ICONS = { Type, Image: ImageIcon, AudioLines, ShieldCheck } as const;
@@ -225,8 +226,8 @@ export function HomePage() {
         <div className="absolute inset-0">
           <video
             className="hero-video h-full w-full object-cover opacity-[0.62]"
-            src="/hero.mp4"
-            poster="/hero-poster.webp"
+            src={assetUrl('/hero.mp4')}
+            poster={assetUrl('/hero-poster.webp')}
             autoPlay
             muted
             loop
@@ -553,7 +554,7 @@ export function HomePage() {
               >
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <img
-                    src={template.poster}
+                    src={assetUrl(template.poster)}
                     alt={template.title}
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]"

@@ -1,5 +1,9 @@
 # Muse Video
 
+Live UI preview: [nanapaknanapak-huemirit.github.io/muse-video](https://nanapaknanapak-huemirit.github.io/muse-video/)
+
+The GitHub Pages link serves the static Vite UI only; sign-in, API keys, generation and History need the Node/SQLite backend (run locally or deploy to Render below).
+
 A free, bring-your-own-key AI video studio inspired by [muse-video.co](https://muse-video.co/). Turn a text prompt or a single image into a cinematic clip on any of three tracks:
 
 - **CogVideoX-Flash** (`cogvideox-flash`, Zhipu BigModel) — free, silent, 5 seconds, 1080p.
@@ -214,7 +218,7 @@ The `api_keys` table uses composite primary key `(user_id, provider)`. On startu
 
 ### Deploy to Render
 
-GitHub Pages cannot host this app because it needs a Node server, SQLite and persistent media storage. The included `render.yaml` Blueprint runs the Docker image on Render with a persistent disk at `/app/data`.
+GitHub Pages hosts only the static Vite UI preview (`.github/workflows/pages.yml` builds `dist/` with `VITE_BASE_PATH=/muse-video/` and publishes it to <https://nanapaknanapak-huemirit.github.io/muse-video/>). Sign-in, API keys, generation, History and media need the Node server, SQLite and persistent storage, so full functionality requires Render or local hosting. The included `render.yaml` Blueprint runs the Docker image on Render with a persistent disk at `/app/data`.
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/nanapaknanapak-huemirit/muse-video)
 
